@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vigenère Cipher Interaktif</title>
+  <style>
+    /* 🌌 Background gradien gelap yang elegan */
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #1e272e, #2c3e50, #3b3b98);
+      background-size: 300% 300%;
+      animation: gradientFlow 12s ease infinite;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: #f1f1f1;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* 🪟 Container bergaya glassmorphism gelap */
+    .container {
+      background: rgba(30, 30, 46, 0.55);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 40px 50px;
+      max-width: 700px;
+      width: 90%;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      text-align: center;
+      color: #81ecec;
+      font-weight: 700;
+      margin-bottom: 30px;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.6);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #dfe6e9;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #f1f1f1;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+      transition: all 0.3s;
+    }
+
+    textarea:focus, input:focus {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: #74b9ff;
+      transform: scale(1.02);
+    }
+
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 16px;
+      margin-right: 15px;
+      transition: transform 0.3s, box-shadow 0.3s;
+      color: #fff;
+    }
+
+    #encryptBtn {
+      background: linear-gradient(135deg, #2980b9, #6dd5fa);
+    }
+
+    #decryptBtn {
+      background: linear-gradient(135deg, #27ae60, #00b894);
+    }
+
+    #encryptBtn:hover, #decryptBtn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    h3 {
+      color: #81ecec;
+      margin-top: 25px;
+      border-left: 4px solid #81ecec;
+      padding-left: 10px;
+    }
+
+    .result-box {
+      margin-top: 20px;
+      padding: 20px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      min-height: 60px;
+      font-size: 1.1em;
+      color: #dfe6e9;
+      box-shadow: inset 0 0 8px rgba(0,0,0,0.3);
+      transition: all 0.3s ease;
+    }
+
+    .result-box:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    ::placeholder {
+      color: #bbb;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🔐 Vigenère Cipher Interaktif</h1>
+
+    <div class="input-group">
+      <label for="textInput">Teks (Plaintext / Ciphertext):</label>
+      <textarea id="textInput" rows="4" placeholder="Masukkan pesan yang akan dienkripsi atau didekripsi..."></textarea>
+    </div>
+
+    <div class="input-group">
+      <label for="keyInput">Kunci Kata (Keyword):</label>
+      <input type="text" id="keyInput" placeholder="Masukkan kunci kata, misalnya RAHASIA">
+    </div>
+
+    <div class="button-group" style="text-align:center;">
+      <button id="encryptBtn">🔒 Enkripsi</button>
+      <button id="decryptBtn">🔓 Dekripsi</button>
+    </div>
+
+    <h3>💡 Hasil Kriptografi:</h3>
+    <div class="result-box" id="resultOutput">
+      Hasil enkripsi atau dekripsi akan muncul di sini.
+    </div>
+  </div>
+
+  <script>
+    const textInput = document.getElementById('textInput');
+    const keyInput = document.getElementById('keyInput');
+    const resultOutput = document.getElementById('resultOutput');
+    const encryptBtn = document.getElementById('encryptBtn');
+    const decryptBtn = document.getElementById('decryptBtn');
+
+    function vigenereCipher(text, key, mode) {
+      let result = '';
+      const cleanKey = key.toUpperCase().replace(/[^A-Z]/g, '');
+
+      if (cleanKey.length === 0) {
+        return "⚠️ Kunci tidak boleh kosong dan harus berisi huruf.";
+      }
+
+      let keyIndex = 0;
+      for (let i = 0; i < text.length; i++) {
+        let char = text[i];
+        let code = char.charCodeAt(0);
+
+        if (code >= 65 && code <= 90) {
+          const keyShift = cleanKey[keyIndex % cleanKey.length].charCodeAt(0) - 65;
+          char = String.fromCharCode(((code - 65 + mode * keyShift + 26) % 26) + 65);
+          keyIndex++;
+        } else if (code >= 97 && code <= 122) {
+          const keyShift = cleanKey[keyIndex % cleanKey.length].charCodeAt(0) - 65;
+          char = String.fromCharCode(((code - 97 + mode * keyShift + 26) % 26) + 97);
+          keyIndex++;
+        }
+        result += char;
+      }
+      return result;
+    }
+
+    encryptBtn.addEventListener('click', () => {
+      const text = textInput.value.trim();
+      const key = keyInput.value.trim();
+
+      if (!text || !key) {
+        resultOutput.innerHTML = "<span style='color: #ff7675;'>⚠️ Masukkan teks dan kunci kata yang valid.</span>";
+        return;
+      }
+
+      const encrypted = vigenereCipher(text, key, 1);
+      resultOutput.innerHTML = `<strong style='color:#74b9ff;'>🔒 Ciphertext:</strong> ${encrypted}`;
+    });
+
+    decryptBtn.addEventListener('click', () => {
+      const text = textInput.value.trim();
+      const key = keyInput.value.trim();
+
+      if (!text || !key) {
+        resultOutput.innerHTML = "<span style='color: #ff7675;'>⚠️ Masukkan teks dan kunci kata yang valid.</span>";
+        return;
+      }
+
+      const decrypted = vigenereCipher(text, key, -1);
+      resultOutput.innerHTML = `<strong style='color:#00b894;'>🔓 Plaintext:</strong> ${decrypted}`;
+    });
+  </script>
+
+</body>
+</html>
